@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DI Galimybių Registras</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-200: #85B7EB;
+    --blue-400: #378ADD; --blue-600: #185FA5; --blue-800: #0C447C; --blue-900: #042C53;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-200: #B4B2A9;
+    --gray-400: #888780; --gray-600: #5F5E5A; --gray-800: #444441; --gray-900: #2C2C2A;
+    --teal-50: #E1F5EE; --teal-200: #5DCAA5; --teal-600: #0F6E56; --teal-800: #085041;
+    --amber-50: #FAEEDA; --amber-400: #BA7517; --amber-800: #633806;
+    --red-50: #FCEBEB; --red-600: #A32D2D; --red-800: #791F1F;
+    --green-50: #EAF3DE; --green-600: #3B6D11; --green-800: #27500A;
+    --font: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #f0f4f8; color: var(--gray-900); font-size: 14px; }
+
+  /* HEADER */
+  .header { background: var(--blue-800); color: white; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-logo { width: 32px; height: 32px; background: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .header-logo svg { width: 20px; height: 20px; }
+  .header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  .header-sub { font-size: 12px; opacity: 0.7; margin-top: 1px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; font-family: var(--font); }
+  .btn-primary { background: var(--blue-400); color: white; }
+  .btn-primary:hover { background: var(--blue-600); }
+  .btn-outline { background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.25); }
+  .btn-outline:hover { background: rgba(255,255,255,0.2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+  .btn-ghost:hover { background: var(--gray-50); }
+  .btn-danger { background: var(--red-50); color: var(--red-600); border: 1px solid #F7C1C1; }
+  .btn-danger:hover { background: #F7C1C1; }
+
+  /* LAYOUT */
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; background: white; border: 1px solid var(--gray-100); border-radius: 8px; padding: 3px; margin-bottom: 20px; width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--gray-600); border: none; background: transparent; transition: all 0.15s; font-family: var(--font); }
+  .tab.active { background: var(--blue-800); color: white; }
+  .tab:not(.active):hover { background: var(--gray-50); }
+
+  /* TOOLBAR */
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .search-wrap { position: relative; flex: 1; min-width: 220px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--gray-400); pointer-events: none; }
+  .search-input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--gray-100); border-radius: 6px; font-size: 13px; background: white; font-family: var(--font); outline: none; transition: border 0.15s; }
+  .search-input:focus { border-color: var(--blue-400); }
+  .filter-select { padding: 8px 12px; border: 1px solid var(--gray-100); border-radius: 6px; font-size: 13px; background: white; font-family: var(--font); outline: none; cursor: pointer; color: var(--gray-800); }
+  .filter-select:focus { border-color: var(--blue-400); }
+
+  /* TOP 5 BANNER */
+  .top5-section { background: white; border: 1px solid var(--gray-100); border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+  .top5-header { background: linear-gradient(135deg, var(--blue-800) 0%, var(--blue-600) 100%); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .top5-header h3 { color: white; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .top5-header span.toggle { color: rgba(255,255,255,0.7); font-size: 12px; }
+  .top5-body { padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .top5-card { background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 8px; padding: 12px; }
+  .top5-rank { font-size: 11px; font-weight: 700; color: var(--blue-600); letter-spacing: 0.5px; margin-bottom: 4px; }
+  .top5-name { font-size: 13px; font-weight: 600; color: var(--blue-800); margin-bottom: 3px; line-height: 1.3; }
+  .top5-tool { font-size: 11px; color: var(--blue-600); margin-bottom: 6px; }
+  .stars-display { display: flex; gap: 2px; }
+  .star { width: 13px; height: 13px; color: #FAC775; }
+  .star.empty { color: var(--gray-200); }
+
+  /* TOOL CARDS */
+  .tool-card { background: white; border: 1px solid var(--gray-100); border-radius: 10px; margin-bottom: 14px; overflow: hidden; transition: box-shadow 0.15s; }
+  .tool-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+  .tool-header { padding: 14px 18px; display: flex; align-items: flex-start; justify-content: space-between; cursor: pointer; }
+  .tool-header-left { display: flex; align-items: flex-start; gap: 12px; flex: 1; }
+  .tool-icon { width: 38px; height: 38px; border-radius: 8px; background: var(--blue-50); border: 1px solid var(--blue-100); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .tool-icon svg { width: 20px; height: 20px; color: var(--blue-600); }
+  .tool-title { font-size: 15px; font-weight: 600; color: var(--blue-900); margin-bottom: 3px; }
+  .tool-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge-blue { background: var(--blue-50); color: var(--blue-800); border: 1px solid var(--blue-100); }
+  .badge-gray { background: var(--gray-50); color: var(--gray-600); border: 1px solid var(--gray-100); }
+  .badge-green { background: var(--green-50); color: var(--green-600); border: 1px solid #C0DD97; }
+  .badge-amber { background: var(--amber-50); color: var(--amber-800); border: 1px solid #FAC775; }
+  .tool-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; margin-left: 12px; }
+  .tool-expand { font-size: 12px; color: var(--gray-400); background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: 5px; padding: 4px 10px; cursor: pointer; transition: all 0.15s; font-family: var(--font); }
+  .tool-expand:hover { background: var(--gray-100); }
+
+  .tool-details { padding: 0 18px 0; border-top: 1px solid var(--gray-50); }
+  .tool-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 0; }
+  .info-item label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px; }
+  .info-item p { font-size: 13px; color: var(--gray-700, #4a4a47); line-height: 1.5; }
+
+  /* SCENARIOS */
+  .scenarios-section { border-top: 1px solid var(--gray-100); padding: 12px 18px 14px; }
+  .scenarios-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .scenarios-header h4 { font-size: 13px; font-weight: 600; color: var(--gray-600); }
+  .scenario-card { background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: 7px; padding: 11px 13px; margin-bottom: 8px; }
+  .scenario-card:last-child { margin-bottom: 0; }
+  .scenario-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .scenario-name { font-size: 13px; font-weight: 600; color: var(--gray-900); flex: 1; }
+  .scenario-actions { display: flex; gap: 5px; flex-shrink: 0; }
+  .scenario-desc { font-size: 12px; color: var(--gray-600); line-height: 1.5; margin: 5px 0; }
+  .scenario-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; flex-wrap: wrap; gap: 6px; }
+  .scenario-rating { display: flex; align-items: center; gap: 6px; }
+  .star-btn { width: 18px; height: 18px; background: none; border: none; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.1s; }
+  .star-btn:hover { transform: scale(1.2); }
+  .rating-count { font-size: 11px; color: var(--gray-400); }
+  .scenario-submeta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .icon-btn { width: 26px; height: 26px; border-radius: 5px; border: 1px solid var(--gray-100); background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--gray-400); transition: all 0.15s; font-family: var(--font); }
+  .icon-btn:hover { background: var(--gray-50); color: var(--gray-600); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 500; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--gray-100); display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: white; z-index: 1; border-radius: 12px 12px 0 0; }
+  .modal-header h2 { font-size: 16px; font-weight: 600; color: var(--blue-900); }
+  .modal-close { width: 30px; height: 30px; border-radius: 6px; border: none; background: var(--gray-50); cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--gray-600); font-size: 18px; font-family: var(--font); transition: all 0.15s; }
+  .modal-close:hover { background: var(--gray-100); }
+  .modal-body { padding: 18px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid var(--gray-100); display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+  .tooltip-trigger { width: 15px; height: 15px; border-radius: 50%; background: var(--blue-50); color: var(--blue-600); border: 1px solid var(--blue-100); font-size: 10px; cursor: help; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; position: relative; }
+  .tooltip-trigger:hover::after { content: attr(data-tip); position: absolute; left: 22px; top: -5px; background: var(--gray-900); color: white; padding: 6px 10px; border-radius: 6px; font-size: 11px; white-space: pre-line; width: 200px; z-index: 999; line-height: 1.4; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .form-input, .form-textarea, .form-select { width: 100%; padding: 8px 11px; border: 1px solid var(--gray-100); border-radius: 6px; font-size: 13px; font-family: var(--font); background: white; color: var(--gray-900); outline: none; transition: border 0.15s; }
+  .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--blue-400); }
+  .form-textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .form-select { cursor: pointer; }
+
+  /* CLASSIFIER EDITOR */
+  .classifier-section { background: white; border: 1px solid var(--gray-100); border-radius: 10px; }
+  .classifier-header { padding: 14px 18px; border-bottom: 1px solid var(--gray-100); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .classifier-header h3 { font-size: 14px; font-weight: 600; color: var(--gray-800); display: flex; align-items: center; gap: 8px; }
+  .classifier-body { padding: 16px 18px; display: none; }
+  .classifier-body.open { display: block; }
+  .tooltip-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+  .tooltip-item label { font-size: 12px; font-weight: 600; color: var(--gray-600); min-width: 140px; padding-top: 8px; }
+  .tooltip-item textarea { flex: 1; padding: 7px 10px; border: 1px solid var(--gray-100); border-radius: 6px; font-size: 12px; font-family: var(--font); min-height: 56px; resize: vertical; outline: none; }
+  .tooltip-item textarea:focus { border-color: var(--blue-400); }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 48px 20px; color: var(--gray-400); }
+  .empty svg { width: 40px; height: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty p { font-size: 14px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--gray-900); color: white; padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 9999; opacity: 0; transform: translateY(10px); transition: all 0.25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* COLLAPSIBLE */
+  .collapsible-body { display: none; }
+  .collapsible-body.open { display: block; }
+
+  .divider { height: 1px; background: var(--gray-100); margin: 4px 0; }
+  .text-muted { color: var(--gray-400); font-size: 12px; }
+  .sync-badge { font-size: 11px; background: var(--green-50); color: var(--green-600); border: 1px solid #C0DD97; padding: 2px 8px; border-radius: 4px; }
+
+  /* SCENARIO TAGS on tool card */
+  .scen-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .scen-tag { background: var(--blue-50); color: var(--blue-800); border: 1px solid var(--blue-100); border-radius: 12px; font-size: 11px; padding: 2px 9px; white-space: nowrap; }
+
+  /* 3-CATEGORY RATING */
+  .rating-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 6px; }
+  .rating-cat { background: white; border: 1px solid var(--gray-100); border-radius: 6px; padding: 6px 8px; }
+  .rating-cat-label { font-size: 10px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .rating-cat-stars { display: flex; gap: 1px; align-items: center; }
+  .rating-avg-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--amber-50); border: 1px solid #FAC775; border-radius: 5px; padding: 2px 7px; font-size: 11px; color: var(--amber-800); font-weight: 600; }
+
+  /* CLASSIFIER LIST EDITOR */
+  .list-editor { border: 1px solid var(--gray-100); border-radius: 7px; overflow: hidden; margin-bottom: 16px; }
+  .list-editor-header { background: var(--gray-50); padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--gray-600); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--gray-100); }
+  .list-editor-body { padding: 10px 12px; }
+  .list-tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .list-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 4px; padding: 3px 8px; font-size: 12px; color: var(--blue-800); }
+  .list-tag-del { background: none; border: none; cursor: pointer; color: var(--blue-600); font-size: 14px; line-height: 1; padding: 0 0 0 2px; }
+  .list-tag-del:hover { color: var(--red-600); }
+  .list-add-row { display: flex; gap: 6px; }
+  .list-add-input { flex: 1; padding: 6px 9px; border: 1px solid var(--gray-100); border-radius: 5px; font-size: 12px; font-family: var(--font); outline: none; }
+  .list-add-input:focus { border-color: var(--blue-400); }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .tool-info-grid { grid-template-columns: 1fr; }
+    .top5-body { grid-template-columns: 1fr 1fr; }
+    .header h1 { font-size: 14px; }
+    .container { padding: 14px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a4 4 0 0 1 4 4c0 1.5-.8 2.8-2 3.5V12h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-1H7a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2V9.5C8.8 8.8 8 7.5 8 6a4 4 0 0 1 4-4z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header h1" style="font-size:17px;font-weight:600;color:white;letter-spacing:-0.2px;">DI Galimybių Registras</div>
+      <div style="font-size:11px;opacity:0.65;color:white;">APVA · Dirbtinio intelekto įrankių poreikių registravimas</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span class="sync-badge" id="syncBadge">● Išsaugota lokaliai</span>
+    <button class="btn btn-outline btn-sm" onclick="exportExcel()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Eksportuoti
+    </button>
+    <button class="btn btn-primary btn-sm" onclick="openToolModal()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Pridėti įrankį
+    </button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('catalog')">Katalogas</button>
+    <button class="tab" onclick="switchTab('classifiers')">Klasifikatoriai</button>
+  </div>
+
+  <!-- CATALOG TAB -->
+  <div id="tab-catalog">
+    <!-- TOP 5 -->
+    <div class="top5-section">
+      <div class="top5-header" onclick="toggleTop5()">
+        <h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Top 5 geriausiai įvertinti scenarijai
+        </h3>
+        <span class="toggle" id="top5toggle">▲ Sutraukti</span>
+      </div>
+      <div class="top5-body" id="top5Body"></div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-input" id="searchInput" placeholder="Ieškoti įrankių ar scenarijų..." oninput="renderAll()">
+      </div>
+      <select class="filter-select" id="filterCategory" onchange="renderAll()">
+        <option value="">Visos kategorijos</option>
+      </select>
+      <select class="filter-select" id="filterDept" onchange="renderAll()">
+        <option value="">Visi padaliniai</option>
+      </select>
+    </div>
+
+    <!-- TOOLS LIST -->
+    <div id="toolsList"></div>
+  </div>
+
+  <!-- CLASSIFIERS TAB -->
+  <div id="tab-classifiers" style="display:none;">
+    <!-- TOOLTIPS -->
+    <div style="background:white;border:1px solid var(--gray-100);border-radius:10px;padding:20px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <h3 style="font-size:15px;font-weight:600;color:var(--blue-900);">Tooltips redaktorius</h3>
+          <p style="font-size:12px;color:var(--gray-400);margin-top:3px;">Redaguokite paaiškinimus, kurie matomi prie kiekvieno formos lauko</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveTooltips()">Išsaugoti tooltips</button>
+      </div>
+      <div id="tooltipsEditor"></div>
+    </div>
+
+    <!-- CATEGORY LISTS -->
+    <div style="background:white;border:1px solid var(--gray-100);border-radius:10px;padding:20px;">
+      <div style="margin-bottom:16px;">
+        <h3 style="font-size:15px;font-weight:600;color:var(--blue-900);">Sąrašų redaktorius</h3>
+        <p style="font-size:12px;color:var(--gray-400);margin-top:3px;">Redaguokite kategorijų ir padalinių sąrašus naudojamus formos laukuose</p>
+      </div>
+      <div class="list-editor">
+        <div class="list-editor-header">
+          Įrankių kategorijos
+          <span style="font-size:11px;color:var(--gray-400);">naudojama: įrankio forma → Kategorija</span>
+        </div>
+        <div class="list-editor-body">
+          <div class="list-tag-row" id="catTagRow"></div>
+          <div class="list-add-row">
+            <input class="list-add-input" id="catAddInput" placeholder="Nauja kategorija..." onkeydown="if(event.key==='Enter')addListItem('cat')">
+            <button class="btn btn-primary btn-sm" onclick="addListItem('cat')">+ Pridėti</button>
+          </div>
+        </div>
+      </div>
+      <div class="list-editor">
+        <div class="list-editor-header">
+          Padaliniai
+          <span style="font-size:11px;color:var(--gray-400);">naudojama: scenarijaus forma → Padalinys</span>
+        </div>
+        <div class="list-editor-body">
+          <div class="list-tag-row" id="deptTagRow"></div>
+          <div class="list-add-row">
+            <input class="list-add-input" id="deptAddInput" placeholder="Naujas padalinys..." onkeydown="if(event.key==='Enter')addListItem('dept')">
+            <button class="btn btn-primary btn-sm" onclick="addListItem('dept')">+ Pridėti</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOL MODAL -->
+<div class="modal-overlay" id="toolModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="toolModalTitle">Naujas įrankis</h2>
+      <button class="modal-close" onclick="closeModal('toolModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <div class="form-label">
+          Pavadinimas
+          <span class="tooltip-trigger" id="tip_toolName">?</span>
+        </div>
+        <input class="form-input" id="fi_name" placeholder="pvz. Cloud AI Cowork">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-label">
+            Kategorija
+            <span class="tooltip-trigger" id="tip_toolCategory">?</span>
+          </div>
+          <select class="form-select" id="fi_category"></select>
+        </div>
+        <div class="form-group">
+          <div class="form-label">
+            Kaina
+            <span class="tooltip-trigger" id="tip_toolPrice">?</span>
+          </div>
+          <input class="form-input" id="fi_price" placeholder="pvz. Nemokama / €20/mėn.">
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label">
+          Aprašymas
+          <span class="tooltip-trigger" id="tip_toolDesc">?</span>
+        </div>
+        <textarea class="form-textarea" id="fi_description" placeholder="Trumpas įrankio aprašymas..."></textarea>
+      </div>
+      <div class="form-group">
+        <div class="form-label">
+          Apribojimai / Reikalavimai
+          <span class="tooltip-trigger" id="tip_toolLimits">?</span>
+        </div>
+        <textarea class="form-textarea" id="fi_limits" placeholder="Techniniai ar organizaciniai apribojimai..."></textarea>
+      </div>
+      <div class="form-group">
+        <div class="form-label">
+          Komentaras
+          <span class="tooltip-trigger" id="tip_toolComment">?</span>
+        </div>
+        <textarea class="form-textarea" id="fi_comment" placeholder="Papildoma informacija..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('toolModal')">Atšaukti</button>
+      <button class="btn btn-primary btn-sm" onclick="saveTool()">Išsaugoti</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCENARIO MODAL -->
+<div class="modal-overlay" id="scenarioModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="scenarioModalTitle">Naujas scenarijus</h2>
+      <button class="modal-close" onclick="closeModal('scenarioModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <div class="form-label">
+          Scenarijaus pavadinimas
+          <span class="tooltip-trigger" id="tip_scenName">?</span>
+        </div>
+        <input class="form-input" id="si_name" placeholder="pvz. Tyrimai ir analizė">
+      </div>
+      <div class="form-group">
+        <div class="form-label">
+          Aprašymas
+          <span class="tooltip-trigger" id="tip_scenDesc">?</span>
+        </div>
+        <textarea class="form-textarea" id="si_description" placeholder="Kaip šis scenarijus naudojamas praktiškai?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-label">
+            Padalinys
+            <span class="tooltip-trigger" id="tip_scenDept">?</span>
+          </div>
+          <select class="form-select" id="si_department"></select>
+        </div>
+        <div class="form-group">
+          <div class="form-label">
+            Prioritetas
+            <span class="tooltip-trigger" id="tip_scenPriority">?</span>
+          </div>
+          <select class="form-select" id="si_priority">
+            <option value="Aukštas">Aukštas</option>
+            <option value="Vidutinis" selected>Vidutinis</option>
+            <option value="Žemas">Žemas</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label">
+          Autorius
+          <span class="tooltip-trigger" id="tip_scenAuthor">?</span>
+        </div>
+        <input class="form-input" id="si_author" placeholder="Vardas Pavardė">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('scenarioModal')">Atšaukti</button>
+      <button class="btn btn-primary btn-sm" onclick="saveScenario()">Išsaugoti</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h2>Patvirtinti ištrynimą</h2>
+      <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--gray-600);line-height:1.5;" id="confirmText">Ar tikrai norite ištrinti šį įrašą? Šio veiksmo atšaukti negalima.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('confirmModal')">Atšaukti</button>
+      <button class="btn btn-danger btn-sm" onclick="confirmDelete()">Ištrinti</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+let state = {
+  tools: [],
+  tooltips: {},
+  editingToolId: null,
+  editingScenarioId: null,
+  editingToolIdForScenario: null,
+  deleteCallback: null,
+  top5open: true,
+  classifierOpen: false
+};
+
+const STORAGE_KEY = 'di_registras_v1';
+
+// ==================== DEFAULTS ====================
+const DEFAULT_TOOLTIPS = {
+  toolName: 'Įrankio pavadinimas – oficialus ar plačiai naudojamas. Pvz.: "ChatGPT", "GitHub Copilot", "NotebookLM".',
+  toolCategory: 'Pasirinkite įrankio tipą:\n• Cloud AI – debesijoje veikiantys AI asistentai\n• Desktop – įdiegiamos programos\n• API – integravimui skirti sprendimai\n• Kita – neklasifikuoti įrankiai',
+  toolPrice: 'Įrankio kaina arba licencijos modelis.\nPvz.: "Nemokama", "Freemium", "€20/mėn.", "Licencija".',
+  toolDesc: 'Trumpas aprašymas ką šis įrankis daro ir kokiems tikslams skirtas.',
+  toolLimits: 'Techniniai ar organizaciniai apribojimai:\n• Duomenų privatumas / BDAR\n• Prisijungimo reikalavimai\n• Galimi kibernetinio saugumo klausimai',
+  toolComment: 'Papildomos pastabos: naudojimo patirtis, palyginimas su kitais įrankiais ir pan.',
+  scenName: 'Scenarijaus pavadinimas – trumpas ir konkretus.\nPvz.: "Dokumentų santrauka", "Kodo generavimas".',
+  scenDesc: 'Išsamiai aprašykite kaip šis scenarijus veikia praktiškai:\n• Kokius duomenis naudoja\n• Koks galutinis rezultatas\n• Kiek laiko trunka',
+  scenDept: 'Padalinys arba darbuotojų grupė, kuriai šis scenarijus labiausiai aktualus.',
+  scenPriority: 'Diegimo prioritetas:\n• Aukštas – reikalinga skubiai\n• Vidutinis – planuojama artimiausiems mėnesiams\n• Žemas – perspektyvoje',
+  scenAuthor: 'Scenarijų pasiūliusio darbuotojo vardas. Naudojama atsekamumui ir diskusijoms.'
+};
+
+const DEFAULT_CATEGORIES = ['Cloud AI', 'Desktop', 'API', 'Kita'];
+const DEFAULT_DEPARTMENTS = ['IT', 'Finansai', 'Teisė', 'Komunikacija', 'Administracija', 'Aplinkosauga', 'HR', 'Kita'];
+// These are overrideable in state
+let categories = [...DEFAULT_CATEGORIES];
+let departments = [...DEFAULT_DEPARTMENTS];
+
+const DEFAULT_TOOLS = [
+  {
+    id: 't1', name: 'Cloud AI Cowork', category: 'Cloud AI',
+    price: 'Priklauso nuo konfigūracijos', description: 'Agentinis AI asistantas, skirtas automatizuoti sudėtingesnius darbo eigas: failų tvarkymą, dokumentų rengimą, el. pašto valdymą ir naršyklės automatizavimą.',
+    limits: 'Priklauso nuo to, kaip Cowork yra sukonfigūruotas organizacijoje – ar turi prieigą prie APVIS, ar gali naršyti internetą, ar yra atitinkami leidimai.',
+    comment: 'Labiausiai tinka failų automatizavimo ir kryžminės patikros užduotims.',
+    scenarios: [
+      { id: 's1', name: 'Tyrimai ir analizė', description: 'Peržiūrėti kelis straipsnius pagal URL arba dokumentų aplanką; programa juos perskaitys, palygins nuorodas ir apibendrins išvadas struktūrizuotoje ataskaitoje. Tinka konkurencinei analizei (SWOT), literatūros apžvalgoms.', department: 'IT', priority: 'Aukštas', author: 'Administratorius', ratings: [{s:4,p:5,k:3},{s:5,p:4,k:4}], date: '2025-01-15' },
+      { id: 's2', name: 'Failų ir aplankų tvarkymas', description: 'Suteikti prieigą prie perkrauto atsisiuntimų aplanko – programa surūšiuos failus pagal tipą ir datą, juos pervadins ir sutvarkys į loginę struktūrą.', department: 'Administracija', priority: 'Vidutinis', author: 'Administratorius', ratings: [{s:3,p:4,k:5}], date: '2025-01-15' },
+      { id: 's3', name: 'Pašto valdymas', description: 'Skaityti el. laiškus, parengti atsakymų juodraščius ir pažymėti svarbius pranešimus. Veikia su el. pašto klientu be atskiro kopijavimo.', department: 'Komunikacija', priority: 'Vidutinis', author: 'Administratorius', ratings: [{s:3,p:3,k:4}], date: '2025-01-15' }
+    ]
+  },
+  {
+    id: 't2', name: 'Cloud AI', category: 'Cloud AI',
+    price: 'Nemokama / Premium', description: 'Universalus debesijoje veikiantis AI asistentas tekstų rengimui, analizei ir klausimų atsakymams.',
+    limits: 'Nerekomenduojama teikti konfidencialių ar asmens duomenų. Tikrinti sugeneruotą turinį.',
+    comment: '',
+    scenarios: [
+      { id: 's4', name: 'Dokumentų rengimas ir redagavimas', description: 'Greitas dokumentų, ataskaitų, raštų juodraščių rengimas. Galima nurodyti toną, struktūrą ir apimtį.', department: 'Administracija', priority: 'Aukštas', author: 'Administratorius', ratings: [{s:4,p:5,k:5},{s:5,p:5,k:4}], date: '2025-01-20' }
+    ]
+  },
+  {
+    id: 't3', name: 'AI Strategy', category: 'Cloud AI',
+    price: 'Licencija', description: 'Strateginis AI planavimo įrankis organizacijos lygmeniu.',
+    limits: 'Reikalauja aukšto lygio prieigos teisių.',
+    comment: 'Skirtas vadovams ir strateginio planavimo komandai.',
+    scenarios: []
+  },
+  {
+    id: 't4', name: 'NotebookLM', category: 'Cloud AI',
+    price: 'Nemokama', description: 'Google sukurtas AI įrankis, leidžiantis analizuoti, apibendrintir diskutuoti su pateiktais dokumentais.',
+    limits: 'Duomenys saugomi Google serveriuose. Tikrinti BDAR atitikimą prieš naudojant vidinę informaciją.',
+    comment: 'Labai patogus didelių dokumentų rinkinių analizei.',
+    scenarios: [
+      { id: 's5', name: 'Teisės aktų analizė', description: 'Pateikti teisės aktus ar vidaus taisykles ir užduoti klausimus. Sistema tiksliai nurodo šaltinį ir cituoja atitinkamas dalis.', department: 'Teisė', priority: 'Aukštas', author: 'Administratorius', ratings: [{s:4,p:5,k:5}], date: '2025-02-01' }
+    ]
+  }
+];
+
+// ==================== STORAGE (localStorage) ====================
+async function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state.tools = saved.tools || DEFAULT_TOOLS;
+      state.tooltips = saved.tooltips || DEFAULT_TOOLTIPS;
+      if (saved.categories) categories = saved.categories;
+      if (saved.departments) departments = saved.departments;
+    } else {
+      state.tools = JSON.parse(JSON.stringify(DEFAULT_TOOLS));
+      state.tooltips = Object.assign({}, DEFAULT_TOOLTIPS);
+      await saveData();
+    }
+  } catch(e) {
+    state.tools = JSON.parse(JSON.stringify(DEFAULT_TOOLS));
+    state.tooltips = Object.assign({}, DEFAULT_TOOLTIPS);
+  }
+}
+
+async function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ tools: state.tools, tooltips: state.tooltips, categories, departments }));
+    showSyncBadge();
+  } catch(e) {
+    showToast('Klaida išsaugant duomenis');
+  }
+}
+
+function showSyncBadge() {
+  const b = document.getElementById('syncBadge');
+  b.textContent = '✓ Išsaugota';
+  setTimeout(() => { b.textContent = '● Išsaugota lokaliai'; }, 2000);
+}
+
+// Sinchronizacija tarp skirtukų tame pačiame naršyklėje
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    try {
+      const saved = JSON.parse(e.newValue);
+      state.tools = saved.tools || state.tools;
+      state.tooltips = saved.tooltips || state.tooltips;
+      renderAll();
+      renderTooltipsEditor();
+    } catch(e) {}
+  }
+});
+
+// ==================== UTILS ====================
+function genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+
+// ratings is now array of {s,p,k} objects
+function avgRating(ratings) {
+  if (!ratings || !ratings.length) return 0;
+  const sum = ratings.reduce((a,r) => {
+    if (typeof r === 'object') return a + (r.s + r.p + r.k) / 3;
+    return a + r; // legacy fallback
+  }, 0);
+  return sum / ratings.length;
+}
+function avgCat(ratings, cat) {
+  if (!ratings || !ratings.length) return 0;
+  const vals = ratings.map(r => typeof r === 'object' ? r[cat] : r).filter(Boolean);
+  return vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : 0;
+}
+function starsHtml(avg, count, size=16) {
+  let h = '<div class="stars-display">';
+  for (let i = 1; i <= 5; i++) {
+    const filled = i <= Math.round(avg);
+    h += `<svg class="star ${filled ? '' : 'empty'}" viewBox="0 0 24 24" fill="${filled ? '#FAC775' : 'none'}" stroke="${filled ? '#FAC775' : '#D3D1C7'}" stroke-width="2" style="width:${size}px;height:${size}px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+  }
+  if (count !== undefined) h += `<span class="rating-count">${avg > 0 ? avg.toFixed(1) : '—'} (${count})</span>`;
+  h += '</div>';
+  return h;
+}
+function priorityBadge(p) {
+  const map = { 'Aukštas': 'badge-amber', 'Vidutinis': 'badge-blue', 'Žemas': 'badge-gray' };
+  return `<span class="badge ${map[p] || 'badge-gray'}">${p}</span>`;
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ==================== RENDER ====================
+function renderAll() {
+  renderTop5();
+  renderTools();
+  updateFilters();
+}
+
+function renderTop5() {
+  const allScenarios = [];
+  state.tools.forEach(tool => {
+    (tool.scenarios || []).forEach(s => {
+      const avg = avgRating(s.ratings);
+      if (avg > 0) allScenarios.push({ ...s, toolName: tool.name, avg });
+    });
+  });
+  allScenarios.sort((a, b) => b.avg - a.avg);
+  const top = allScenarios.slice(0, 5);
+  const ranks = ['1.', '2.', '3.', '4.', '5.'];
+  const container = document.getElementById('top5Body');
+  if (!top.length) {
+    container.innerHTML = '<div style="padding:16px;color:var(--gray-400);font-size:13px;grid-column:1/-1;">Dar nėra įvertintų scenarijų.</div>';
+    return;
+  }
+  container.innerHTML = top.map((s, i) => `
+    <div class="top5-card">
+      <div class="top5-rank">${ranks[i]} VIETA</div>
+      <div class="top5-name">${s.name}</div>
+      <div class="top5-tool">${s.toolName}</div>
+      <div style="display:flex;align-items:center;gap:6px;">${starsHtml(s.avg, s.ratings.length, 13)}</div>
+    </div>
+  `).join('');
+}
+
+function updateFilters() {
+  const catSel = document.getElementById('filterCategory');
+  const deptSel = document.getElementById('filterDept');
+  const curCat = catSel.value, curDept = deptSel.value;
+  const cats = [...new Set(state.tools.map(t => t.category).filter(Boolean))];
+  const depts = [...new Set(state.tools.flatMap(t => (t.scenarios || []).map(s => s.department)).filter(Boolean))];
+  catSel.innerHTML = '<option value="">Visos kategorijos</option>' + cats.map(c => `<option value="${c}" ${c===curCat?'selected':''}>${c}</option>`).join('');
+  deptSel.innerHTML = '<option value="">Visi padaliniai</option>' + depts.map(d => `<option value="${d}" ${d===curDept?'selected':''}>${d}</option>`).join('');
+}
+
+function renderTools() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const cat = document.getElementById('filterCategory').value;
+  const dept = document.getElementById('filterDept').value;
+  const list = document.getElementById('toolsList');
+
+  let filtered = state.tools.filter(tool => {
+    if (cat && tool.category !== cat) return false;
+    const matchTool = !q || tool.name.toLowerCase().includes(q) || (tool.description||'').toLowerCase().includes(q);
+    const scenMatch = (tool.scenarios||[]).some(s =>
+      s.name.toLowerCase().includes(q) || (s.description||'').toLowerCase().includes(q) ||
+      (!dept || s.department === dept)
+    );
+    if (dept) {
+      return (tool.scenarios||[]).some(s => s.department === dept) && (matchTool || scenMatch);
+    }
+    return matchTool || scenMatch;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>Nerasta atitikmenų</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(tool => renderToolCard(tool, q, dept)).join('');
+}
+
+function renderToolCard(tool, q='', dept='') {
+  const scenCount = (tool.scenarios||[]).length;
+  const allRatings = (tool.scenarios||[]).flatMap(s => s.ratings||[]);
+  const overallAvg = avgRating(allRatings);
+
+  let scenarios = tool.scenarios || [];
+  if (dept) scenarios = scenarios.filter(s => s.department === dept);
+  if (q) scenarios = scenarios.filter(s => s.name.toLowerCase().includes(q) || (s.description||'').toLowerCase().includes(q));
+
+  return `
+  <div class="tool-card" id="tool_${tool.id}">
+    <div class="tool-header">
+      <div class="tool-header-left" onclick="toggleTool('${tool.id}')">
+        <div class="tool-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <div>
+          <div class="tool-title">${tool.name}</div>
+          <div class="tool-meta">
+            <span class="badge badge-blue">${tool.category||'—'}</span>
+            ${tool.price ? `<span class="badge badge-gray">${tool.price}</span>` : ''}
+            ${overallAvg > 0 ? `<span class="rating-avg-chip"><svg width="11" height="11" viewBox="0 0 24 24" fill="#BA7517" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>${overallAvg.toFixed(1)}</span>` : ''}
+          </div>
+          ${(tool.scenarios||[]).length > 0 ? `<div class="scen-tags">${(tool.scenarios||[]).map(s=>`<span class="scen-tag">${s.name}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>
+      <div class="tool-actions">
+        <span class="text-muted" style="font-size:12px;">${scenCount} scenarijus</span>
+        <button class="icon-btn" onclick="openToolModal('${tool.id}')" title="Redaguoti įrankį">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="icon-btn btn-danger" onclick="deleteTool('${tool.id}')" title="Ištrinti įrankį">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+        <button class="tool-expand" onclick="toggleTool('${tool.id}')" id="expand_${tool.id}">▼</button>
+      </div>
+    </div>
+
+    <div class="collapsible-body" id="body_${tool.id}">
+      <div class="tool-details">
+        <div class="tool-info-grid">
+          ${tool.description ? `<div class="info-item" style="grid-column:1/-1"><label>Aprašymas</label><p>${tool.description}</p></div>` : ''}
+          ${tool.limits ? `<div class="info-item"><label>Apribojimai</label><p>${tool.limits}</p></div>` : ''}
+          ${tool.comment ? `<div class="info-item"><label>Komentaras</label><p>${tool.comment}</p></div>` : ''}
+        </div>
+      </div>
+
+      <div class="scenarios-section">
+        <div class="scenarios-header">
+          <h4>Naudojimo scenarijai (${scenCount})</h4>
+          <button class="btn btn-primary btn-sm" onclick="openScenarioModal('${tool.id}')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Pridėti scenarijų
+          </button>
+        </div>
+        ${scenarios.length ? scenarios.map(s => renderScenarioCard(s, tool.id)).join('') :
+          `<div class="empty" style="padding:24px 0"><p style="font-size:12px;">Scenarijų dar nėra. Pridėkite pirmąjį!</p></div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderScenarioCard(s, toolId) {
+  const avg = avgRating(s.ratings);
+  const userRated = s._myRating || 0;
+  return `
+  <div class="scenario-card">
+    <div class="scenario-top">
+      <div class="scenario-name">${s.name}</div>
+      <div class="scenario-actions">
+        <button class="icon-btn" onclick="openScenarioModal('${toolId}','${s.id}')" title="Redaguoti">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="icon-btn btn-danger" onclick="deleteScenario('${toolId}','${s.id}')" title="Ištrinti">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>
+    ${s.description ? `<div class="scenario-desc">${s.description}</div>` : ''}
+    <div class="rating-grid">
+      ${['s','p','k'].map((cat,ci) => {
+        const labels = ['Sauga','Patogumas','Kaina'];
+        const catAvg = avgCat(s.ratings, cat);
+        return `<div class="rating-cat">
+          <div class="rating-cat-label">${labels[ci]}</div>
+          <div class="rating-cat-stars">
+            ${[1,2,3,4,5].map(i => `<button class="star-btn" onclick="rateScenario('${toolId}','${s.id}','${cat}',${i})" title="${labels[ci]}: ${i}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${i <= Math.round(catAvg) ? '#FAC775' : 'none'}" stroke="${i <= Math.round(catAvg) ? '#FAC775' : '#D3D1C7'}" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>`).join('')}
+            <span class="rating-count" style="margin-left:3px;">${catAvg > 0 ? catAvg.toFixed(1) : '—'}</span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="scenario-footer" style="margin-top:8px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="rating-avg-chip"><svg width="11" height="11" viewBox="0 0 24 24" fill="#BA7517" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Vidurkis: ${avg > 0 ? avg.toFixed(1) : '—'}</span>
+        <span class="rating-count">(${(s.ratings||[]).length} įvert.)</span>
+      </div>
+      <div class="scenario-submeta">
+        ${s.department ? `<span class="badge badge-gray">${s.department}</span>` : ''}
+        ${priorityBadge(s.priority)}
+        ${s.author ? `<span class="text-muted">${s.author}</span>` : ''}
+        ${s.date ? `<span class="text-muted">${s.date}</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==================== TOGGLE ====================
+function toggleTool(id) {
+  const body = document.getElementById('body_' + id);
+  const btn = document.getElementById('expand_' + id);
+  if (!body) return;
+  body.classList.toggle('open');
+  btn.textContent = body.classList.contains('open') ? '▲' : '▼';
+}
+function toggleTop5() {
+  state.top5open = !state.top5open;
+  document.getElementById('top5Body').style.display = state.top5open ? '' : 'none';
+  document.getElementById('top5toggle').textContent = state.top5open ? '▲ Sutraukti' : '▼ Išskleisti';
+}
+
+// ==================== TOOL MODAL ====================
+function openToolModal(toolId) {
+  state.editingToolId = toolId || null;
+  const tool = toolId ? state.tools.find(t => t.id === toolId) : null;
+  document.getElementById('toolModalTitle').textContent = tool ? 'Redaguoti įrankį' : 'Naujas įrankis';
+
+  const catSel = document.getElementById('fi_category');
+  catSel.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  document.getElementById('fi_name').value = tool ? tool.name : '';
+  document.getElementById('fi_category').value = tool ? tool.category : DEFAULT_CATEGORIES[0];
+  document.getElementById('fi_price').value = tool ? tool.price : '';
+  document.getElementById('fi_description').value = tool ? tool.description : '';
+  document.getElementById('fi_limits').value = tool ? tool.limits : '';
+  document.getElementById('fi_comment').value = tool ? tool.comment : '';
+
+  applyTooltips();
+  document.getElementById('toolModal').classList.add('open');
+}
+
+async function saveTool() {
+  const name = document.getElementById('fi_name').value.trim();
+  if (!name) { showToast('Įveskite įrankio pavadinimą'); return; }
+  const data = {
+    name, category: document.getElementById('fi_category').value,
+    price: document.getElementById('fi_price').value.trim(),
+    description: document.getElementById('fi_description').value.trim(),
+    limits: document.getElementById('fi_limits').value.trim(),
+    comment: document.getElementById('fi_comment').value.trim()
+  };
+  if (state.editingToolId) {
+    const i = state.tools.findIndex(t => t.id === state.editingToolId);
+    if (i >= 0) state.tools[i] = { ...state.tools[i], ...data };
+  } else {
+    state.tools.push({ id: genId(), ...data, scenarios: [] });
+  }
+  await saveData();
+  closeModal('toolModal');
+  renderAll();
+  showToast(state.editingToolId ? 'Įrankis atnaujintas' : 'Įrankis pridėtas');
+}
+
+// ==================== SCENARIO MODAL ====================
+function openScenarioModal(toolId, scenarioId) {
+  state.editingToolIdForScenario = toolId;
+  state.editingScenarioId = scenarioId || null;
+  const tool = state.tools.find(t => t.id === toolId);
+  const sc = scenarioId ? (tool.scenarios||[]).find(s => s.id === scenarioId) : null;
+  document.getElementById('scenarioModalTitle').textContent = sc ? 'Redaguoti scenarijų' : 'Naujas scenarijus';
+
+  const deptSel = document.getElementById('si_department');
+  deptSel.innerHTML = departments.map(d => `<option value="${d}">${d}</option>`).join('');
+
+  document.getElementById('si_name').value = sc ? sc.name : '';
+  document.getElementById('si_description').value = sc ? sc.description : '';
+  document.getElementById('si_department').value = sc ? sc.department : DEFAULT_DEPARTMENTS[0];
+  document.getElementById('si_priority').value = sc ? sc.priority : 'Vidutinis';
+  document.getElementById('si_author').value = sc ? sc.author : '';
+
+  applyTooltips();
+  document.getElementById('scenarioModal').classList.add('open');
+}
+
+async function saveScenario() {
+  const name = document.getElementById('si_name').value.trim();
+  if (!name) { showToast('Įveskite scenarijaus pavadinimą'); return; }
+  const toolId = state.editingToolIdForScenario;
+  const tool = state.tools.find(t => t.id === toolId);
+  if (!tool) return;
+  const data = {
+    name, description: document.getElementById('si_description').value.trim(),
+    department: document.getElementById('si_department').value,
+    priority: document.getElementById('si_priority').value,
+    author: document.getElementById('si_author').value.trim(),
+    date: new Date().toISOString().slice(0,10)
+  };
+  if (state.editingScenarioId) {
+    const i = (tool.scenarios||[]).findIndex(s => s.id === state.editingScenarioId);
+    if (i >= 0) tool.scenarios[i] = { ...tool.scenarios[i], ...data };
+  } else {
+    if (!tool.scenarios) tool.scenarios = [];
+    tool.scenarios.push({ id: genId(), ...data, ratings: [] });
+  }
+  await saveData();
+  closeModal('scenarioModal');
+  renderAll();
+  showToast(state.editingScenarioId ? 'Scenarijus atnaujintas' : 'Scenarijus pridėtas');
+}
+
+// ==================== RATING ====================
+async function rateScenario(toolId, scenId, cat, rating) {
+  const tool = state.tools.find(t => t.id === toolId);
+  if (!tool) return;
+  const sc = (tool.scenarios||[]).find(s => s.id === scenId);
+  if (!sc) return;
+  if (!sc.ratings) sc.ratings = [];
+  // Find last entry for this session or push new
+  const last = sc.ratings[sc.ratings.length - 1];
+  if (last && typeof last === 'object' && !last._done) {
+    last[cat] = rating;
+    if (last.s && last.p && last.k) last._done = true;
+  } else {
+    const entry = { s: 0, p: 0, k: 0 };
+    entry[cat] = rating;
+    sc.ratings.push(entry);
+  }
+  await saveData();
+  renderAll();
+  const catLabels = {s:'Sauga',p:'Patogumas',k:'Kaina'};
+  showToast(`${catLabels[cat]}: ${rating} ★`);
+}
+
+// ==================== DELETE ====================
+function deleteTool(id) {
+  state.deleteCallback = async () => {
+    state.tools = state.tools.filter(t => t.id !== id);
+    await saveData();
+    renderAll();
+    showToast('Įrankis ištrintas');
+  };
+  document.getElementById('confirmText').textContent = 'Ar tikrai norite ištrinti šį įrankį ir visus jo scenarijus?';
+  document.getElementById('confirmModal').classList.add('open');
+}
+function deleteScenario(toolId, scenId) {
+  state.deleteCallback = async () => {
+    const tool = state.tools.find(t => t.id === toolId);
+    if (tool) tool.scenarios = (tool.scenarios||[]).filter(s => s.id !== scenId);
+    await saveData();
+    renderAll();
+    showToast('Scenarijus ištrintas');
+  };
+  document.getElementById('confirmText').textContent = 'Ar tikrai norite ištrinti šį scenarijų?';
+  document.getElementById('confirmModal').classList.add('open');
+}
+function confirmDelete() {
+  closeModal('confirmModal');
+  if (state.deleteCallback) { state.deleteCallback(); state.deleteCallback = null; }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ==================== TOOLTIPS ====================
+function applyTooltips() {
+  const tips = state.tooltips;
+  const pairs = {
+    tip_toolName: tips.toolName, tip_toolCategory: tips.toolCategory,
+    tip_toolPrice: tips.toolPrice, tip_toolDesc: tips.toolDesc,
+    tip_toolLimits: tips.toolLimits, tip_toolComment: tips.toolComment,
+    tip_scenName: tips.scenName, tip_scenDesc: tips.scenDesc,
+    tip_scenDept: tips.scenDept, tip_scenPriority: tips.scenPriority,
+    tip_scenAuthor: tips.scenAuthor
+  };
+  Object.entries(pairs).forEach(([id, tip]) => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('data-tip', tip || '');
+  });
+}
+
+function renderTooltipsEditor() {
+  const fields = [
+    { key: 'toolName', label: 'Įrankio pavadinimas' }, { key: 'toolCategory', label: 'Kategorija' },
+    { key: 'toolPrice', label: 'Kaina' }, { key: 'toolDesc', label: 'Aprašymas' },
+    { key: 'toolLimits', label: 'Apribojimai' }, { key: 'toolComment', label: 'Komentaras' },
+    { key: 'scenName', label: 'Scenarijaus pav.' }, { key: 'scenDesc', label: 'Scenarijaus aprašymas' },
+    { key: 'scenDept', label: 'Padalinys' }, { key: 'scenPriority', label: 'Prioritetas' },
+    { key: 'scenAuthor', label: 'Autorius' }
+  ];
+  document.getElementById('tooltipsEditor').innerHTML = fields.map(f => `
+    <div class="tooltip-item">
+      <label>${f.label}</label>
+      <textarea id="tt_${f.key}" rows="2">${(state.tooltips[f.key]||'').replace(/</g,'&lt;')}</textarea>
+    </div>
+  `).join('');
+}
+
+async function saveTooltips() {
+  const fields = ['toolName','toolCategory','toolPrice','toolDesc','toolLimits','toolComment','scenName','scenDesc','scenDept','scenPriority','scenAuthor'];
+  fields.forEach(k => {
+    const el = document.getElementById('tt_' + k);
+    if (el) state.tooltips[k] = el.value;
+  });
+  await saveData();
+  showToast('Tooltips išsaugoti');
+}
+
+// ==================== EXPORT ====================
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Tools summary
+  const toolsData = [['Įrankis','Kategorija','Kaina','Aprašymas','Apribojimai','Komentaras','Scenarijų skaičius','Scenarijų pavadinimai','Vid. įvertinimas']];
+  state.tools.forEach(t => {
+    const allR = (t.scenarios||[]).flatMap(s => s.ratings||[]);
+    const scenNames = (t.scenarios||[]).map(s => s.name).join(', ');
+    toolsData.push([t.name, t.category, t.price, t.description, t.limits, t.comment, (t.scenarios||[]).length, scenNames, allR.length ? avgRating(allR).toFixed(2) : '']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toolsData), 'Įrankiai');
+
+  // Sheet 2: Scenarios with separate name column and 3 rating categories
+  const scenData = [['Įrankis','Scenarijaus pavadinimas','Aprašymas','Padalinys','Prioritetas','Autorius','Data','Įvertinimų sk.','Sauga (vid.)','Patogumas (vid.)','Kaina (vid.)','Bendras vidurkis']];
+  state.tools.forEach(t => {
+    (t.scenarios||[]).forEach(s => {
+      const avgS = avgCat(s.ratings,'s'), avgP = avgCat(s.ratings,'p'), avgK = avgCat(s.ratings,'k');
+      const overall = avgRating(s.ratings);
+      scenData.push([t.name, s.name, s.description, s.department, s.priority, s.author, s.date,
+        (s.ratings||[]).length,
+        avgS > 0 ? avgS.toFixed(2) : '', avgP > 0 ? avgP.toFixed(2) : '', avgK > 0 ? avgK.toFixed(2) : '',
+        overall > 0 ? overall.toFixed(2) : '']);
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(scenData), 'Scenarijai');
+
+  // Sheet 3: Top 5
+  const allS = [];
+  state.tools.forEach(t => (t.scenarios||[]).forEach(s => {
+    const a = avgRating(s.ratings);
+    if (a > 0) allS.push([t.name, s.name, a.toFixed(2), (s.ratings||[]).length,
+      avgCat(s.ratings,'s').toFixed(2), avgCat(s.ratings,'p').toFixed(2), avgCat(s.ratings,'k').toFixed(2)]);
+  }));
+  allS.sort((a,b) => b[2]-a[2]);
+  const top5data = [['Vieta','Įrankis','Scenarijus','Bendras vidurkis','Įvertinimų sk.','Sauga','Patogumas','Kaina'],
+    ...allS.slice(0,5).map((r,i) => [i+1,...r])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(top5data), 'Top 5');
+
+  XLSX.writeFile(wb, 'DI_Galimybiu_Registras_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  showToast('Eksportuota į Excel');
+}
+
+// ==================== LIST EDITORS ====================
+function renderListEditors() {
+  const catRow = document.getElementById('catTagRow');
+  const deptRow = document.getElementById('deptTagRow');
+  if (!catRow || !deptRow) return;
+  catRow.innerHTML = categories.map(c => `<span class="list-tag">${c}<button class="list-tag-del" onclick="removeListItem('cat','${c.replace(/'/g,"\\'")}')">×</button></span>`).join('');
+  deptRow.innerHTML = departments.map(d => `<span class="list-tag">${d}<button class="list-tag-del" onclick="removeListItem('dept','${d.replace(/'/g,"\\'")}')">×</button></span>`).join('');
+}
+
+async function addListItem(type) {
+  const input = document.getElementById(type === 'cat' ? 'catAddInput' : 'deptAddInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (type === 'cat') { if (!categories.includes(val)) categories.push(val); }
+  else { if (!departments.includes(val)) departments.push(val); }
+  input.value = '';
+  await saveData();
+  renderListEditors();
+  updateFilters();
+  showToast('Pridėta: ' + val);
+}
+
+async function removeListItem(type, val) {
+  if (type === 'cat') categories = categories.filter(c => c !== val);
+  else departments = departments.filter(d => d !== val);
+  await saveData();
+  renderListEditors();
+  updateFilters();
+  showToast('Pašalinta: ' + val);
+}
+
+// ==================== TABS ====================
+function switchTab(name) {
+  document.getElementById('tab-catalog').style.display = name === 'catalog' ? '' : 'none';
+  document.getElementById('tab-classifiers').style.display = name === 'classifiers' ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i===0 && name==='catalog') || (i===1 && name==='classifiers')));
+  if (name === 'classifiers') { renderTooltipsEditor(); renderListEditors(); }
+}
+
+// ==================== INIT ====================
+async function init() {
+  await loadData();
+  renderAll();
+  applyTooltips();
+}
+init();
+</script>
+</body>
+</html>
